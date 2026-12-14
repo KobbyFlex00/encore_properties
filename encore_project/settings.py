@@ -6,9 +6,11 @@ import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv(BASE_DIR / '.env')
-# `neon deploy` / `neon env pull` write Neon's variables here (DATABASE_URL, ...)
+# Precedence: real environment variables > .env.local > .env
+# (`neon env pull` writes DATABASE_URL etc. to .env.local; load it first so a
+# blank DATABASE_URL copied into .env from .env.example can't shadow it.)
 load_dotenv(BASE_DIR / '.env.local')
+load_dotenv(BASE_DIR / '.env')
 
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-encore-properties-local-dev-key-2026')
 DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
@@ -26,6 +28,10 @@ CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv(
 
 # Vercel terminates TLS in front of the app
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Only send session/CSRF cookies over HTTPS in production
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
 INSTALLED_APPS = [
     'django.contrib.admin',

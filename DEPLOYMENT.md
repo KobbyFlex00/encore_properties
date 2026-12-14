@@ -44,6 +44,12 @@ itself for `manage.py migrate`, `createsuperuser`, `loaddata` etc.
 
 ## 2. Copy your data from Render to Neon
 
+> **Edit freeze:** from the moment you take the dump until the domain points
+> at Vercel (end of step 4), don't add or edit listings/team members in the
+> Render admin. Anything changed on Render after the dump won't be in Neon.
+> If you did edit something, repeat the dump and restore (add `--clean` to
+> `pg_restore`) right before switching DNS.
+
 On your own computer (needs PostgreSQL client tools: `pg_dump`, `pg_restore`,
 version 16 or newer).
 
@@ -105,7 +111,9 @@ version 16 or newer).
 
 4. Click **Deploy**. When it finishes, open the `*.vercel.app` link and check:
    home page, a property page, `/about/`, `/contact/` (send a test message) and
-   `/admin/` (log in, open a property).
+   `/admin/` (log in, open a property). If the test message doesn't reach the
+   Gmail inbox, open **Vercel → Logs** and look for
+   "Contact form email failed to send": it shows why.
 
 ## 4. Move the domain
 
@@ -123,10 +131,12 @@ version 16 or newer).
    Render A/CNAME/AAAA records for `@` and `www`.
 3. Wait for Vercel to show **Valid Configuration** and issue the SSL
    certificate (minutes to a few hours).
+4. Only now resume admin edits, on the new site.
 
 ## 5. Shut down Render
 
-Once the domain serves from Vercel and everything checks out, **suspend** the
+Once the domain serves from Vercel, everything checks out, and nobody has
+edited data on Render since the dump, **suspend** the
 Render web service and database, wait a few days, then delete them. That ends
 the Render charges.
 
@@ -134,9 +144,15 @@ the Render charges.
 
 ## Notes
 
-* **Running migrations later:** after changing models, run
-  `python manage.py migrate` from your computer (with `.env.local` pulled)
-  before or right after pushing. Vercel does not run migrations.
+* **Running migrations later:** Vercel does not run migrations. After changing
+  models, run `python manage.py migrate` from your computer (with `.env.local`
+  pulled) **before** merging/pushing to `main`, so the database is ready when
+  the new code goes live. Prefer additive changes (new nullable columns/tables)
+  so the old code keeps working against the migrated database.
+* **Photo upload size:** Vercel accepts request bodies up to 4.5 MB, so a
+  single admin upload larger than that is rejected. Resize big phone photos
+  (e.g. to ~2000 px wide, which Cloudinary still serves sharply) before
+  uploading.
 * **Vercel region:** the database is in AWS us-east-2, so leave the Vercel
   function region at its default US East (`iad1`) to keep queries fast.
 * **Static files** (favicons, admin CSS) are served by WhiteNoise straight from
@@ -148,5 +164,7 @@ the Render charges.
   want to be strictly within them for a business site, the Pro plan is $20/month;
   alternatives with a free tier for commercial Django apps include
   Koyeb or PythonAnywhere.
-* **Local development** is unchanged: copy `.env.example` to `.env`, leave
-  `DATABASE_URL` blank to use SQLite, and run `python manage.py runserver`.
+* **Local development:** copy `.env.example` to `.env` and run
+  `python manage.py runserver`. If `.env.local` exists (from `neon env pull`)
+  you're using the real Neon database; rename it to use local SQLite instead.
+  Settings precedence: real environment variables > `.env.local` > `.env`.
