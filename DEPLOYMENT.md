@@ -19,11 +19,19 @@ stay on **Cloudinary** (unchanged).
 
 The Neon project (`bold-rain-41012812`, branch `production`, region AWS
 us-east-2) is already linked to this repo through `neon.ts` and `.neon`.
-On your computer, with the Neon CLI (`npm i -g neon`) and `neon login`:
+Run these **inside the project folder** on your computer (the CLI reads the
+project from the `.neon` file there; run elsewhere it says "Multiple projects
+found"). Windows PowerShell example:
 
-```bash
+```powershell
+git clone https://github.com/KobbyFlex00/encore_properties.git
+cd encore_properties
+git checkout claude/vigilant-carson-asosqz   # or main, once merged
 neon env pull
 ```
+
+Outside the folder, name the project explicitly instead:
+`neon env pull --project-id bold-rain-41012812 --branch production`
 
 This writes `.env.local` (git-ignored) with, among others:
 
@@ -71,7 +79,9 @@ version 16 or newer).
 1. Sign up at https://vercel.com with your GitHub account.
 2. **Add New → Project** → import `KobbyFlex00/encore_properties`.
    Vercel detects Django automatically (it reads `WSGI_APPLICATION` from
-   `encore_project/settings.py`). Leave build settings at their defaults.
+   `encore_project/settings.py`; `vercel.json` pins the Django preset so the
+   Neon `package.json` isn't mistaken for a Node app). Leave build settings at
+   their defaults.
 3. Before clicking Deploy, open **Environment Variables** and add:
 
    | Name                    | Value                                                   |
