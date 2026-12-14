@@ -17,8 +17,10 @@ stay on **Cloudinary** (unchanged).
 
 ## 1. The Neon database
 
-The Neon project (`bold-rain-41012812`, branch `production`, region AWS
-us-east-2) is already linked to this repo through `neon.ts` and `.neon`.
+The Neon project (`plain-recipe-57202446` "encore-properties-prod", branch
+`production`, region AWS Europe Central 1 / Frankfurt) is already linked to this
+repo through `neon.ts` and `.neon`. Its data was imported from Render with
+Neon's Import Data Assistant (see step 2).
 Run these **inside the project folder** on your computer (the CLI reads the
 project from the `.neon` file there; run elsewhere it says "Multiple projects
 found"). Windows PowerShell example:
@@ -32,7 +34,7 @@ neon env pull
 ```
 
 Outside the folder, name the project explicitly instead:
-`neon env pull --project-id bold-rain-41012812 --branch production`
+`neon env pull --project-id plain-recipe-57202446 --branch production`
 
 This writes `.env.local` (git-ignored) with, among others:
 
@@ -43,6 +45,12 @@ Django reads `.env.local` automatically and switches to the direct URL by
 itself for `manage.py migrate`, `createsuperuser`, `loaddata` etc.
 
 ## 2. Copy your data from Render to Neon
+
+**Done on 14 Dec 2026** with Neon's **Import Data Assistant** (Projects →
+Import data → Render's *External* Database URL + `?sslmode=require`). It
+imported into a branch named `import`, which was then made the default branch
+and renamed `production`. To re-sync later, use either the assistant (new
+project) or the `pg_dump` / `pg_restore` method below.
 
 > **Edit freeze:** from the moment you take the dump until the domain points
 > at Vercel (end of step 4), don't add or edit listings/team members in the
@@ -153,8 +161,8 @@ the Render charges.
   single admin upload larger than that is rejected. Resize big phone photos
   (e.g. to ~2000 px wide, which Cloudinary still serves sharply) before
   uploading.
-* **Vercel region:** the database is in AWS us-east-2, so leave the Vercel
-  function region at its default US East (`iad1`) to keep queries fast.
+* **Vercel region:** the database is in Frankfurt, so `vercel.json` pins the
+  function region to Frankfurt (`fra1`) to keep queries fast.
 * **Static files** (favicons, admin CSS) are served by WhiteNoise straight from
   the source folders; no `collectstatic` step is needed.
 * **Neon free plan** suspends the database after ~5 minutes idle; the first
