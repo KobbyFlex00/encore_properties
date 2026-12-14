@@ -21,6 +21,5 @@ staticfiles/
 .vscode/
 .idea/
 *.swp
-.neon
 node_modules/
 .env.local
