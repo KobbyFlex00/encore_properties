@@ -27,6 +27,7 @@ found"). Windows PowerShell example:
 git clone https://github.com/KobbyFlex00/encore_properties.git
 cd encore_properties
 git checkout claude/vigilant-carson-asosqz   # or main, once merged
+npm install          # installs @neon/config, which neon.ts needs
 neon env pull
 ```
 
