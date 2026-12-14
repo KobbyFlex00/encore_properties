@@ -48,13 +48,20 @@ itself for `manage.py migrate`, `createsuperuser`, `loaddata` etc.
 > delete in the admin of a local `runserver` changes the real website's data.
 > For experiments, work on a throwaway Neon branch instead:
 > `neon env pull --branch dev` after creating a `dev` branch in the Neon
-> console (or rename `.env.local` to fall back to local SQLite).
+> console (or rename `.env.local` to fall back to local SQLite). Stop a running
+> `runserver` (Ctrl+C) and start it again after either change: Django reads
+> these files only at startup, so a running server keeps using the live database.
 >
 > `neon env pull` does not include the Cloudinary or Gmail settings. Put
 > `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`
 > (copied from Render → your web service → Environment) in a `.env` file next
 > to `manage.py`, or pages with photos fail with
 > "Must supply cloud_name in tag or in configuration".
+>
+> To test the contact form locally, also add `EMAIL_HOST_USER` and
+> `EMAIL_HOST_PASSWORD` (the Gmail app password, also on Render's Environment
+> page). Without them the form still shows "sent", but no email goes out; the
+> failure is only logged as "Contact form email failed to send" in the terminal.
 
 ## 2. Copy your data from Render to Neon
 
