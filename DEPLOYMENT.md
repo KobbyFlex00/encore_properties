@@ -44,6 +44,18 @@ This writes `.env.local` (git-ignored) with, among others:
 Django reads `.env.local` automatically and switches to the direct URL by
 itself for `manage.py migrate`, `createsuperuser`, `loaddata` etc.
 
+> **`.env.local` points at the live database.** Anything you add, edit or
+> delete in the admin of a local `runserver` changes the real website's data.
+> For experiments, work on a throwaway Neon branch instead:
+> `neon env pull --branch dev` after creating a `dev` branch in the Neon
+> console (or rename `.env.local` to fall back to local SQLite).
+>
+> `neon env pull` does not include the Cloudinary or Gmail settings. Put
+> `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`
+> (copied from Render → your web service → Environment) in a `.env` file next
+> to `manage.py`, or pages with photos fail with
+> "Must supply cloud_name in tag or in configuration".
+
 ## 2. Copy your data from Render to Neon
 
 **Done on 14 Dec 2026** with Neon's **Import Data Assistant** (Projects →
@@ -59,7 +71,8 @@ project) or the `pg_dump` / `pg_restore` method below.
 > `pg_restore`) right before switching DNS.
 
 On your own computer (needs PostgreSQL client tools: `pg_dump`, `pg_restore`,
-version 16 or newer).
+version 18 or newer: the Render and Neon servers run PostgreSQL 18, and an
+older `pg_dump` refuses to dump a newer server).
 
 1. In Render, open your PostgreSQL database → **Connect** → copy the
    **External Database URL**.
@@ -172,7 +185,7 @@ the Render charges.
   want to be strictly within them for a business site, the Pro plan is $20/month;
   alternatives with a free tier for commercial Django apps include
   Koyeb or PythonAnywhere.
-* **Local development:** copy `.env.example` to `.env` and run
-  `python manage.py runserver`. If `.env.local` exists (from `neon env pull`)
+* **Local development:** copy `.env.example` to `.env`, fill in the Cloudinary
+  values, and run `python manage.py runserver`. If `.env.local` exists (from `neon env pull`)
   you're using the real Neon database; rename it to use local SQLite instead.
   Settings precedence: real environment variables > `.env.local` > `.env`.
