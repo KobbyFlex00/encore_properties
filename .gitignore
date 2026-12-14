@@ -21,3 +21,5 @@ staticfiles/
 .vscode/
 .idea/
 *.swp
+node_modules/
+.env.local

@@ -4,6 +4,9 @@ from django.contrib import messages
 from django.core.mail import send_mail
 from django.conf import settings
 from .models import Property, Location, Category, TeamMember
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def property_list(request):
@@ -115,7 +118,10 @@ Message:
                 request, 
                 f"Thank you {name}! Your message has been sent directly to our Gmail sales inbox. We will call you back shortly."
             )
-        except Exception as e:
+        except Exception:
+            # Keep the visitor-facing message, but record the failure so it
+            # shows up in the hosting logs (e.g. Vercel → Logs).
+            logger.exception("Contact form email failed to send")
             messages.success(
                 request, 
                 f"Thank you {name}! Your message was logged successfully. An agent will contact you shortly."
