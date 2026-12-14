@@ -53,8 +53,8 @@ Modern, responsive web platform for a certified luxury real estate agency in Gha
 * **Frontend Architecture:** Tailwind CSS, Alpine.js, HTMX, FontAwesome 6.5
 * **Static Assets:** WhiteNoise (configured for production compression and caching)
 * **Image Processing:** Pillow (PIL)
-* **WSGI Server:** Gunicorn
-* **Database:** SQLite (Development) / PostgreSQL (Production)
+* **Hosting:** Vercel (Python serverless functions)
+* **Database:** SQLite (Development) / Neon PostgreSQL (Production)
 
 ---
 
@@ -251,48 +251,11 @@ to preview the local environment.
 
 ---
 
-## 🌐 Production Deployment Configuration
+## 🌐 Production Deployment
 
-### Build & Execution Commands
+The site runs on **Vercel** (free Hobby plan) with a **Neon** serverless PostgreSQL database (free plan). Photos stay on **Cloudinary**.
 
-**Build Command:**
-
-```bash
-pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
-```
-
-**Start Command:**
-
-```bash
-gunicorn encore_project.wsgi:application
-```
-
-### Production Environment Variables
-
-| Variable               | Description                    | Example / Recommended                               |
-| :--------------------- | :----------------------------- | :-------------------------------------------------- |
-| `PYTHON_VERSION`       | Runtime engine version         | `3.11.8`                                            |
-| `DEBUG`                | Application environment state  | `False`                                             |
-| `SECRET_KEY`           | Cryptographic signing key      | `<generate-secure-random-token>`                    |
-| `ALLOWED_HOSTS`        | Permitted server domains       | `.provider.com,yourdomain.com,www.yourdomain.com`   |
-| `CSRF_TRUSTED_ORIGINS` | Trusted origins for form POSTs | `https://yourdomain.com,https://www.yourdomain.com` |
-| `EMAIL_HOST_USER`      | Transactional email account    | `<service-inbox>@example.com`                       |
-| `EMAIL_HOST_PASSWORD`  | App-specific service token     | `<app-password>`                                    |
-
-> **Production Security:** Use a strong, randomly generated `SECRET_KEY`, disable `DEBUG`, and store sensitive environment variables in your hosting provider's secret/environment configuration rather than in source control.
-
----
-
-## 📡 DNS Configuration Template
-
-When connecting a custom domain registrar to your cloud host:
-
-| Record Type   | Host  | Value / Target                   | TTL   | Purpose                  |
-| :------------ | :---- | :------------------------------- | :---- | :----------------------- |
-| **A / ALIAS** | `@`   | `<assigned-platform-ip-or-host>` | `300` | Apex root domain routing |
-| **CNAME**     | `www` | `<assigned-platform-hostname>`   | `300` | Subdomain routing        |
-
-> Ensure unused `AAAA` (IPv6) or parking records from the domain registrar are removed where necessary so automated SSL verification and domain routing can complete successfully.
+See **[DEPLOYMENT.md](DEPLOYMENT.md)** for the step-by-step migration from Render, environment variables and DNS settings.
 
 ---
 
@@ -308,7 +271,7 @@ Unauthorized reproduction, modification, distribution, or commercial exploitatio
 
 Built with:
 
-**Django · Python · Tailwind CSS · Alpine.js · HTMX · PostgreSQL · Gunicorn**
+**Django · Python · Tailwind CSS · Alpine.js · HTMX · PostgreSQL (Neon) · Vercel**
 
 ---
 
