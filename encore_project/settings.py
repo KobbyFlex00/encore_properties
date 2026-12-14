@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
 import dj_database_url
@@ -6,6 +7,8 @@ import dj_database_url
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / '.env')
+# `neon deploy` / `neon env pull` write Neon's variables here (DATABASE_URL, ...)
+load_dotenv(BASE_DIR / '.env.local')
 
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-encore-properties-local-dev-key-2026')
 DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
@@ -71,19 +74,33 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'encore_project.wsgi.application'
 
+# Neon Postgres.
+#   DATABASE_URL          -> pooled (PgBouncer, "-pooler" host): normal app traffic
+#   DATABASE_URL_UNPOOLED -> direct: migrations, dumps, anything needing session state
 DATABASE_URL = os.getenv('DATABASE_URL')
+DATABASE_URL_UNPOOLED = os.getenv('DATABASE_URL_UNPOOLED')
+
+_DIRECT_DB_COMMANDS = {'migrate', 'makemigrations', 'showmigrations', 'sqlmigrate',
+                       'dbshell', 'createsuperuser', 'loaddata', 'dumpdata', 'flush'}
+_use_direct = (
+    DATABASE_URL_UNPOOLED
+    and len(sys.argv) > 1
+    and sys.argv[0].endswith('manage.py')
+    and sys.argv[1] in _DIRECT_DB_COMMANDS
+)
 
 if DATABASE_URL:
     DATABASES = {
         # Serverless (Vercel): don't hold connections open between requests.
-        # Use Neon's *pooled* connection string (host contains "-pooler").
         'default': dj_database_url.parse(
-            DATABASE_URL,
+            DATABASE_URL_UNPOOLED if _use_direct else DATABASE_URL,
             conn_max_age=0,
             conn_health_checks=True,
-            ssl_require=not DEBUG,
+            ssl_require=True,
         )
     }
+    # PgBouncer runs in transaction mode: server-side cursors don't survive it.
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = not _use_direct
 else:
     DATABASES = {
         'default': {

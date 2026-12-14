@@ -15,19 +15,23 @@ stay on **Cloudinary** (unchanged).
 
 ---
 
-## 1. Create the Neon database
+## 1. The Neon database
 
-1. Sign up at https://neon.tech and create a project (choose the region closest
-   to your visitors, e.g. **AWS Europe (Frankfurt)** for Ghana).
-2. On the project dashboard click **Connect**, turn **Connection pooling ON**,
-   and copy the connection string. It looks like:
+The Neon project (`bold-rain-41012812`, branch `production`, region AWS
+us-east-2) is already linked to this repo through `neon.ts` and `.neon`.
+On your computer, with the Neon CLI (`npm i -g neon`) and `neon login`:
 
-   ```
-   postgresql://neondb_owner:XXXX@ep-something-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require
-   ```
+```bash
+neon env pull
+```
 
-   The host must contain **`-pooler`**: serverless functions open many short
-   connections and the pooler handles that.
+This writes `.env.local` (git-ignored) with, among others:
+
+* `DATABASE_URL`: **pooled** connection (host has `-pooler`); the website uses it.
+* `DATABASE_URL_UNPOOLED`: **direct** connection, for migrations and dumps.
+
+Django reads `.env.local` automatically and switches to the direct URL by
+itself for `manage.py migrate`, `createsuperuser`, `loaddata` etc.
 
 ## 2. Copy your data from Render to Neon
 
@@ -42,8 +46,8 @@ version 16 or newer).
    pg_dump --no-owner --no-acl -Fc "RENDER_EXTERNAL_DATABASE_URL" -f encore.dump
    ```
 
-3. Restore into Neon. For the restore, use the **direct** (non-pooled) string:
-   the same URL **without** `-pooler` in the host.
+3. Restore into Neon using the **direct** string (`DATABASE_URL_UNPOOLED`
+   in `.env.local`, no `-pooler` in the host).
 
    ```bash
    pg_restore --no-owner --no-acl -d "NEON_DIRECT_DATABASE_URL" encore.dump
@@ -52,15 +56,15 @@ version 16 or newer).
 4. Check it worked (run from the project folder, with requirements installed):
 
    ```bash
-   DATABASE_URL="NEON_DIRECT_DATABASE_URL" python manage.py migrate
-   DATABASE_URL="NEON_DIRECT_DATABASE_URL" python manage.py shell -c "from core.models import Property; print(Property.objects.count())"
+   python manage.py migrate
+   python manage.py shell -c "from core.models import Property; print(Property.objects.count())"
    ```
 
    `migrate` should say "No migrations to apply" and the count should match the
    live site. Your admin username/password come across with the data.
 
    *Starting fresh instead?* Skip the dump/restore, run the `migrate` command
-   above, then `python manage.py createsuperuser` with the same `DATABASE_URL`.
+   above, then `python manage.py createsuperuser`.
 
 ## 3. Deploy to Vercel
 
@@ -75,6 +79,7 @@ version 16 or newer).
    | `DEBUG`                 | `False`                                                 |
    | `SECRET_KEY`            | a long random string (can reuse the one from Render)     |
    | `DATABASE_URL`          | the Neon **pooled** string (with `-pooler`)             |
+   | `DATABASE_URL_UNPOOLED` | the Neon **direct** string (no `-pooler`)               |
    | `CLOUDINARY_CLOUD_NAME` | from Render's env vars / Cloudinary dashboard           |
    | `CLOUDINARY_API_KEY`    | 〃                                                      |
    | `CLOUDINARY_API_SECRET` | 〃                                                      |
@@ -119,8 +124,10 @@ the Render charges.
 ## Notes
 
 * **Running migrations later:** after changing models, run
-  `DATABASE_URL="NEON_DIRECT_DATABASE_URL" python manage.py migrate` from your
-  computer before (or right after) pushing. Vercel does not run migrations.
+  `python manage.py migrate` from your computer (with `.env.local` pulled)
+  before or right after pushing. Vercel does not run migrations.
+* **Vercel region:** the database is in AWS us-east-2, so leave the Vercel
+  function region at its default US East (`iad1`) to keep queries fast.
 * **Static files** (favicons, admin CSS) are served by WhiteNoise straight from
   the source folders; no `collectstatic` step is needed.
 * **Neon free plan** suspends the database after ~5 minutes idle; the first
